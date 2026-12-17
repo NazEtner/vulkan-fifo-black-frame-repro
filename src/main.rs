@@ -1,5 +1,6 @@
 //! Counts black frames that reach the screen although every rendered frame is a constant blue.
 
+mod environment;
 mod load;
 mod options;
 mod poke;
@@ -79,7 +80,7 @@ impl ApplicationHandler for App {
                 return event_loop.exit();
             }
         };
-        println!("GPU: {}", renderer.info());
+        println!("GPU: {} | {}", renderer.info(), environment::describe(&window));
         if self.options.start_small {
             let _ = window.request_inner_size(full);
         }
@@ -116,12 +117,14 @@ impl ApplicationHandler for App {
                         running.measuring_since = Some(Instant::now());
                         running.frames = 0;
                         running.watches.iter().for_each(ScreenWatch::reset);
+                        poke::reset_counts();
                         self.load.restart();
                     }
                     Some(since) if since.elapsed().as_secs() >= self.options.seconds => {
                         let seen: Result<Vec<_>, _> = running.watches.drain(..).map(ScreenWatch::finish).collect();
                         match seen {
-                            Ok(seen) => {
+                            Ok(mut seen) => {
+                                seen.extend(poke::summary());
                                 let (median, low, high) = self.load.summary().unwrap_or_default();
                                 let fps = running.frames as f32 / since.elapsed().as_secs_f32();
                                 println!("RESULT {} | fps {fps:.1} | GPU ms {median:.1} ({low:.1}-{high:.1})", seen.join(" | "));
