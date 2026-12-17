@@ -1,5 +1,15 @@
 # vulkan-fifo-black-frame-repro
 
+**English summary.** On an Intel Arc integrated GPU (Core Ultra 7 155H), reading the window of a Vulkan application with `PrintWindow` or `BitBlt` sometimes returns a fully black picture, and a black frame sometimes reaches the screen. This program presents only blue frames with a white box, reads its own window, and counts the black ones. It does not happen with D3D12 on the same machine, nor on a GTX 1660 SUPER or an RX 9070 XT.
+
+```
+cargo run --release -- --suite
+```
+
+It runs 10 cases of about one minute each. Do not cover the window. In the output, `reads N (... of these black M)` counts the black pictures that were read, and `DXGI: black N of M` counts the black frames seen on the screen. Run it without arguments for the other options. The rest of this file is in Japanese.
+
+---
+
 画面を読み取る操作（スクリーンショットなど）をすると、Vulkan のウィンドウが一瞬真っ黒になる現象を再現し、黒いコマを数えるプログラム。Windows 用。
 
 描く絵はいつも同じで、青一色の上に白い四角を重ねる。白い四角は、ゲームが 3D の絵に重ねる文字の代わり。黒いコマも、白い四角だけが欠けたコマも、正しい結果としてはあり得ない。
@@ -25,7 +35,7 @@ GPU が 2 つ以上あるときは `--adapter arc` のように名前の一部�
 
 `ms after a read` は、最後に読み取ってから何ミリ秒後に悪いコマが出たか。
 
-`reads` は、画面を読み取った回数。`failed` は読み取りに失敗した回数、`box not in picture` は、読み取れたのに白い四角が写っていなかった回数。この 2 つが `reads` のほとんどを占めていたら、まともに読み取れていないので、黒いコマが 0 でも「出なかった」とは言えない。黒いコマが出る環境では、読み取った絵も黒くなることがあるので、`box not in picture` が少しだけ増えるのはおかしくない。
+`reads` は、画面を読み取った回数。`failed` は読み取りに失敗した回数、`box not in picture` は、読み取れたのに白い四角が写っていなかった回数、`of these black` は、そのうち真っ黒だった回数。`failed` と `box not in picture` が `reads` のほとんどを占めていたら、まともに読み取れていないので、黒いコマが 0 でも「出なかった」とは言えない。黒いコマが出る環境では、読み取った絵も黒くなることがあるので、`box not in picture` が少しだけ増えるのはおかしくない。
 
 黒いコマは、Desktop Duplication で受け取った画面を調べて数える。画面の中身は保存せず、数だけを残す。`--watch gdi` は GDI で数えるが、それ自体が画面を読み取るので、現象を起こしてしまう。
 
@@ -33,9 +43,9 @@ GPU が 2 つ以上あるときは `--adapter arc` のように名前の一部�
 
 ## 分かっていること
 
-Intel の内蔵 GPU では再現し、NVIDIA の GPU では再現しなかった。
+Intel の内蔵 GPU では、新しいドライバでも再現した。NVIDIA と AMD の GPU では再現しなかった。
 
-### Intel Arc Graphics（再現した）
+### Intel Arc Graphics、ドライバ 32.0.101.8861（再現した）
 
 Intel Core Ultra 7 155H の内蔵 GPU（Intel Arc Graphics）、ドライバ 32.0.101.8861、Windows 11（ビルド 26300）、60 Hz、垂直同期あり（Fifo）、1 フレームの GPU 時間は約 14 ms。2026-12-17 に測った。
 
@@ -53,6 +63,20 @@ Intel Core Ultra 7 155H の内蔵 GPU（Intel Arc Graphics）、ドライバ 32.
 - 黒いコマの割合は、測るたびに変わる。読み取りの成否を数えるようにした版で 1 条件 20 秒ずつ測り直すと、読み取りありの Vulkan で 4,575 コマのうち 19 コマだった。読み取りに失敗した回数は 0 で、読み取った絵にも、黒いコマとほぼ同じ数だけ白い四角が写っていなかった
 - Vulkan を直接呼ぶ版は、検証レイヤー（同期の確かめを含む）で指摘が出なかった
 
+### Intel Arc Graphics、ドライバ 32.0.101.9261（再現した）
+
+同じ PC のドライバを、2026-12-18 の時点で最新の正式版に更新して測った。Windows も、ビルド 26300.9974 から 26300.10248 に上がっていた。読み取りありの条件を 3 回ずつ（DX12 の `BitBlt` だけ 2 回）測った合計は次のとおり。
+
+| 描き方 | 調べたコマ | 画面に出た黒いコマ | 読み取った回数 | 白い四角が写っていなかった絵 |
+|---|---|---|---|---|
+| Vulkan（直接と wgpu の合計） | 40,491 | 7 | 10,935 | 994 |
+| DX12（wgpu） | 15,547 | 0 | 3,976 | 0 |
+
+- 画面に出る黒いコマは前のドライバより減ったが、読み取った絵が黒くなる割合は増えた。ドライバと Windows が同時に変わったので、どちらのせいかは分からない
+- 2 回目と 3 回目の測定では、白い四角が写っていなかった絵の色も調べた。783 枚すべてが真っ黒だった
+- 割合は条件と回によって大きく変わる。3 回目の測定では、画面に出た黒いコマは 0 だった
+- 読み取りなしの Vulkan では、13,310 コマのうち黒いコマは 0 だった
+
 ### NVIDIA GeForce GTX 1660 SUPER（再現しなかった）
 
 ドライバ 610.88、Windows 11（ビルド 26300）、60 Hz、垂直同期あり（Fifo）、1 フレームの GPU 時間は約 14 ms。2026-12-17 に `--suite` で測った。
@@ -68,6 +92,18 @@ Intel Core Ultra 7 155H の内蔵 GPU（Intel Arc Graphics）、ドライバ 32.
 - Intel と同じ割合（約 1.1%）で出るなら、Vulkan で読み取りありのときに 150 コマほど黒くなるはずだった
 - `BitBlt` と `PrintWindow` が成功したかどうかは、測ったときの版では確かめていないので分からない。今の版は `reads` に出すので、測り直せば分かる
 
+### AMD Radeon RX 9070 XT（再現しなかった）
+
+ドライバ 26.11.2、Windows 11（ビルド 26300.9974）、240 Hz、垂直同期あり（Fifo）、1 フレームの GPU 時間は約 14 ms。協力してくれた人に `--suite` で測ってもらった。
+
+| 描き方 | 調べたコマ | 画面に出た黒いコマ | 読み取った回数 | 白い四角が写っていなかった絵 |
+|---|---|---|---|---|
+| Vulkan（直接と wgpu の合計）、読み取りあり | 9,256 | 0 | 3,112 | 0 |
+| DX12（wgpu）、読み取りあり | 4,434 | 0 | 1,584 | 0 |
+
+- 読み取りは一度も失敗しなかった
+- 画面が 240 Hz なので、60 Hz で測ったほかの 2 台とは、画像が画面に出るタイミングの条件が違う
+
 ### まだ分からないこと
 
-同じ Windows のビルドでも NVIDIA では出なかったので、Intel の GPU かドライバが関わっている可能性が高い。ただし、GPU のほかにも違いのある 2 台を比べた結果なので、Intel のドライバの問題だとは言い切れない。GPU によって Windows の画面の出し方が変わり、その違いが効いていることもあり得る。AMD の GPU や、別の版の Intel のドライバで試すと、さらに絞れる。
+同じ Windows のビルドでも NVIDIA と AMD では出なかったので、Intel の GPU かドライバが関わっている可能性が高い。ただし、Intel のドライバの問題だとは言い切れない。GPU によって Windows の画面の出し方が変わり、その違いが効いていることもあり得る。Intel の GPU も 1 台でしか測っていない。

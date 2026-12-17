@@ -28,18 +28,20 @@ struct Reads {
     failed: u32,
     /// The function succeeded, but the picture it gave lacks the white box.
     without_box: u32,
+    /// Those of `without_box` that are black at every point looked at.
+    black: u32,
 }
 
-static READS: Mutex<Reads> = Mutex::new(Reads { total: 0, failed: 0, without_box: 0 });
+static READS: Mutex<Reads> = Mutex::new(Reads { total: 0, failed: 0, without_box: 0, black: 0 });
 
 pub fn reset_counts() {
-    *READS.lock().unwrap() = Reads { total: 0, failed: 0, without_box: 0 };
+    *READS.lock().unwrap() = Reads { total: 0, failed: 0, without_box: 0, black: 0 };
 }
 
 /// Describes the reads since `reset_counts`, or `None` when nothing was read.
 pub fn summary() -> Option<String> {
     let r = READS.lock().unwrap();
-    (r.total > 0).then(|| format!("reads {} (failed {}, box not in picture {})", r.total, r.failed, r.without_box))
+    (r.total > 0).then(|| format!("reads {} (failed {}, box not in picture {}, of these black {})", r.total, r.failed, r.without_box, r.black))
 }
 
 /// Runs until the process ends.
@@ -68,10 +70,12 @@ pub fn start(hwnd: isize, poke: Poke, every_ms: u64) {
             *LAST.lock().unwrap() = Some(Instant::now());
             let [x, y, w, h] = OVERLAY.map(|v| v as i32);
             let box_seen = GetPixel(memory, x + w / 2, y + h / 2).0 == 0x00FF_FFFF;
+            let black = [(40, 40), (x + w / 2, y + h / 2), (800, 600), (1400, 700)].iter().all(|&(x, y)| GetPixel(memory, x, y).0 == 0);
             let mut reads = READS.lock().unwrap();
             reads.total += 1;
             reads.failed += !ok as u32;
             reads.without_box += (ok && !box_seen) as u32;
+            reads.black += (ok && black) as u32;
         }
     });
 }
