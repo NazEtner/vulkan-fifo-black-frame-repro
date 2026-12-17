@@ -1,0 +1,27 @@
+[package]
+name = "vulkan-fifo-black-frame-repro"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ash = "0.38"
+bytemuck = "1"
+naga = { version = "=29.0.4", features = ["wgsl-in", "spv-out"] }
+pollster = "0.4"
+raw-window-handle = "0.6"
+wgpu = "=29.0.4"
+winit = "0.30"
+
+[dependencies.windows]
+version = "0.62"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Storage_Xps",
+    "Win32_UI_WindowsAndMessaging",
+]
