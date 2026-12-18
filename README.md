@@ -6,7 +6,7 @@
 cargo run --release -- --suite
 ```
 
-It runs 10 cases of about one minute each. Do not cover the window. In the output, `reads N (... of these black M)` counts the black pictures that were read, and `DXGI: black N of M` counts the black frames seen on the screen. Run it without arguments for the other options. The rest of this file is in Japanese.
+It runs 10 cases of about one minute each. Do not cover the window. In the output, `reads N (... of these black M)` counts the black pictures that were read, and `DXGI: black N of M` counts the black frames seen on the screen. Run it without arguments for the other options. The code is under the MIT No Attribution license (see `LICENSE`): you may use it for anything, without credit. The rest of this file is in Japanese.
 
 ---
 
@@ -107,3 +107,7 @@ Intel Core Ultra 7 155H の内蔵 GPU（Intel Arc Graphics）、ドライバ 32.
 ### まだ分からないこと
 
 同じ Windows のビルドでも NVIDIA と AMD では出なかったので、Intel の GPU かドライバが関わっている可能性が高い。ただし、Intel のドライバの問題だとは言い切れない。GPU によって Windows の画面の出し方が変わり、その違いが効いていることもあり得る。Intel の GPU も 1 台でしか測っていない。
+
+## ライセンス
+
+MIT No Attribution（MIT-0）。誰でも、どんな目的にも、作者の表示なしで使ってよい。文面は `LICENSE` にある。
